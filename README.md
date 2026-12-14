@@ -49,9 +49,9 @@
 
 <div align="center">
 
-| Editor | Look | Glass | Sfondi | ClassicLSX 0.2.3 |
-|:---:|:---:|:---:|:---:|:---:|
-| <img src=".github/readme/editor.png" width="160" alt="Editor"> | <img src=".github/readme/looks.png" width="160" alt="Scelta del look"> | <img src=".github/readme/glass.png" width="160" alt="Regolazioni Glass"> | <img src=".github/readme/wallpaper.png" width="160" alt="Sfondo dalla raccolta Seasons & events"> | <img src=".github/readme/legacy.png" width="160" alt="ClassicLSX 0.2.3"> |
+| Editor | Look | Glass | Sfondi |
+|:---:|:---:|:---:|:---:|
+| <img src=".github/readme/editor.png" width="160" alt="Editor"> | <img src=".github/readme/looks.png" width="160" alt="Scelta del look"> | <img src=".github/readme/glass.png" width="160" alt="Regolazioni Glass"> | <img src=".github/readme/wallpaper.png" width="160" alt="Sfondo dalla raccolta Seasons & events"> |
 
 </div>
 
@@ -77,14 +77,13 @@ Tutto quello che serve all'app e allo Shortcut sta in questa repo: codice, stili
 
 ### Menu ⚙️
 
-**Save Image** (immagine a piena risoluzione) · **Save to My Walls** · **Set Wallpaper** (Home, Lock o entrambe) · **Save to iPhone** · **Run ClassicLSX** · **Shortcut setup** · **ClassicLSX settings** · **Old ClassicLSX (0.2.3)**
+**Save Image** (immagine a piena risoluzione) · **Save to My Walls** · **Set Wallpaper** (Home, Lock o entrambe) · **Save to iPhone** · **Run ClassicLSX** · **Shortcut setup** · **ClassicLSX settings**
 
 ### Altro
 
 - **App installabile (PWA):** da Safari, Condividi → Aggiungi alla schermata Home. Si apre a schermo intero con l'icona di ClassicLSX.
 - **Offline:** dopo la prima visita l'app si apre anche senza connessione. Gli sfondi delle raccolte restano in cache man mano che li usi.
-- **ClassicLSX 0.2.3:** la pagina del vecchio Shortcut, ancora disponibile per chi lo usa (iOS 16.2+).
-- **iOS più vecchi:** sotto iOS 18 compare la pagina con gli Shortcut per iOS 15 e 16, con l'opzione "Open the app anyway".
+- **iOS più vecchi:** sotto iOS 18 compare un avviso con l'opzione "Open the app anyway".
 
 ## Lo Shortcut ClassicLSX
 
@@ -170,9 +169,9 @@ classicLSX/
 ├── 404.html                 ogni altro indirizzo riporta all'editor
 ├── app/classicLSX/          una pagina per ogni indirizzo dell'app
 │   ├── index.html           editor (anche editor/)
-│   ├── legacy/index.html    ClassicLSX 0.2.3 (anche settings.html, themes.html, app.html)
+│   ├── legacy/index.html    vecchi indirizzi (anche settings.html, themes.html, app.html): riportano all'editor
 │   └── …
-├── assets/                  JS e CSS (136 file), font, icone, encoder WebP, maschere Blend
+├── assets/                  JS e CSS (126 file), font, icone, encoder WebP, maschere Blend
 ├── manifests/
 │   └── classiclsx.webmanifest  app installabile "ClassicLSX"
 ├── sw.js                    service worker: app offline e cache degli sfondi

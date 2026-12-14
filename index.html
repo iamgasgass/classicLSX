@@ -151,8 +151,7 @@
       <p class="anyway"><button type="button" id="old-ios-anyway">Open the app anyway</button></p>
     </div>
     <script>
-      // The old Shortcuts for this iOS: for each app, the newest release that runs on it (from content/old-shortcuts.json
-      // and the inventories in docs/; versions as major * 100 + minor).
+      // Old iOS: this project has no Shortcut releases for it, so only the message shows.
       try {
         const root = document.documentElement
         if (root.classList.contains("old-ios")) {
@@ -164,18 +163,7 @@
             document.getElementById("old-ios-says").textContent = "The ClassicLSX app needs iOS 18 or later."
           }
           document.title = document.getElementById("old-ios-title").textContent
-          const releases = [
-            ["Glance", "For iOS 16 and 17", 1600, "885ef6e2a40c45e19597a72e24c81ad7"],
-            ["Glance", "For iOS 15", 1500, "cd72bec954d54d5b9399e432c1856852"],
-            ["ClassicLSX", "0.2.3, for iOS 16.2 and later", 1602, "798d0b5ce93b4260a57b0001486c88a5"],
-            ["Waltz", "0.1.1, for iOS 16 and later", 1600, "98ea58c0a6694d2297a27decf252e4c0"],
-            ["Wetr", "For iOS 16.2 to 17", 1602, "3e095046447941a6a867991646842419"],
-            ["Wetr", "0.13, for iOS 15.1 and later", 1501, "3d41d91b945546e898ee672210c67bdc"],
-            ["Wetr", "For iOS 14.3 and later", 1403, "75731a1be3f644d4ba8ab6ac41416835"],
-            ["HomeScreen Creator", "For iOS 16.2 and later", 1602, "759ebb32bbff4590855f4be6125d2a9d"],
-            ["HomeScreen Creator", "For iOS 15.3 and later", 1503, "c88251e53df24a5884adaf9956d69840"],
-            ["HomeScreen Creator", "For iOS 14.3 and later", 1403, "a262d1133e294ed68ee1425b815d5dfe"],
-          ]
+          const releases = []
           const shown = new Set(), list = document.getElementById("old-ios-list")
           for (const [app, label, min, id] of releases) {
             if (here < min || shown.has(app)) continue
