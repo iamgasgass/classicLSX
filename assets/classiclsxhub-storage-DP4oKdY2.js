@@ -1,0 +1,1 @@
+var e=`classiclsxhub`,t={get(t,n){try{let r=localStorage.getItem(`${e}:${t}`);return r===null?n:JSON.parse(r)}catch{return n}},set(t,n){localStorage.setItem(`${e}:${t}`,JSON.stringify(n))},remove(t){localStorage.removeItem(`${e}:${t}`)},app(e){return{get:(n,r)=>t.get(`${e}:${n}`,r),set:(n,r)=>t.set(`${e}:${n}`,r),remove:n=>t.remove(`${e}:${n}`)}}};export{t};

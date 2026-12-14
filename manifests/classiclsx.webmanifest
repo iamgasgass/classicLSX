@@ -1,0 +1,26 @@
+{
+  "id": "/classicLSX/app/classicLSX/",
+  "name": "ClassicLSX",
+  "short_name": "ClassicLSX",
+  "description": "Make classic and Liquid Glass Lock Screen wallpapers for any iPhone, and set them automatically with ClassicLSX.",
+  "start_url": "/classicLSX/app/classicLSX/",
+  "scope": "/classicLSX/app/classicLSX/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/classicLSX/assets/pwa/classiclsx/icon-192.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/classicLSX/assets/pwa/classiclsx/icon-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any maskable"
+    }
+  ]
+}

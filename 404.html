@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f0f4f5" />
+    <script>
+      // The ClassicLSX app is built for iOS 18 (the owner, 2026-11-25; nothing below it is tested, and the Shortcut is built
+      // on Glance's iOS 18.2 base). Below 18 a light page of old Shortcuts comes first (#old-ios), and main.tsx doesn't
+      // start the app. "Open the app anyway" opens it for that session; once a launch has run 15 s without closing, the
+      // phone remembers it works (classiclsxhub:oldIosWorks) and opens straight into the app. A remembered launch that never
+      // reaches 15 s (it crashed; leaving or closing the app doesn't count) forgets it, so the page comes back: a phone
+      // that can't run the app is never locked into a crash. iOS 18 and later never touch any of it. iOS 26 and later
+      // report "OS 18_6" but Safari's real version after "Version/", so the newer of the two counts.
+      try {
+        const root = document.documentElement
+        let agent = navigator.userAgent
+        
+        const apple = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
+        const read = match => match ? [+match[1], +match[2]] : null
+        const os = read(/ OS (\d+)_(\d+)/.exec(agent)), safari = read(/Version\/(\d+)\.(\d+)/.exec(agent))
+        const version = os && safari ? (safari[0] * 100 + safari[1] > os[0] * 100 + os[1] ? safari : os) : os || safari
+        if (apple && version && version[0] < 18) {
+          root.dataset.ios = version[0] + "." + version[1]
+          const get = (store, key) => { try { return store.getItem(key) } catch { return null } }
+          const set = (store, key, value) => { try { value === null ? store.removeItem(key) : store.setItem(key, value) } catch {} }
+          // The last launch that tried the app and never reached 15 s: it crashed.
+          if (get(localStorage, "classiclsxhub:oldIosTrying") === "1") { set(localStorage, "classiclsxhub:oldIosWorks", null); set(localStorage, "classiclsxhub:oldIosTrying", null) }
+          if (get(localStorage, "classiclsxhub:oldIosWorks") !== "1" && get(sessionStorage, "classiclsxhub:oldIosAnyway") !== "1") root.classList.add("old-ios")
+          else {
+            set(localStorage, "classiclsxhub:oldIosTrying", "1")
+            const done = () => set(localStorage, "classiclsxhub:oldIosTrying", null)
+            setTimeout(() => { set(localStorage, "classiclsxhub:oldIosWorks", "1"); done() }, 15000)
+            addEventListener("pagehide", done)
+            document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") done() })
+          }
+        }
+      } catch {}
+      // Apply the saved theme before first paint (src/lib/theme.ts keeps it in step afterwards).
+      try {
+        const choice = JSON.parse(localStorage.getItem("classiclsxhub:theme") || '"system"')
+        if (choice === "dark" || (choice === "system" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark")
+      } catch {}
+      try {
+        const look = JSON.parse(localStorage.getItem("classiclsxhub:look") || "{}") || {}, root = document.documentElement
+        const palette = root.classList.contains("dark") ? look.dark : look.light
+        if (palette && palette !== "frost" && palette !== "graphite") root.dataset.palette = palette
+        if (look.accent && look.accent !== "default") root.dataset.accent = look.accent
+        const bars = { paper: "#f6f2ea", sage: "#eef3ee", clean: "#ffffff", midnight: "#181f34", mocha: "#2a211a", black: "#000000", haze: "#cfd8dd", dusk: "#363f55" }
+        if (bars[palette]) document.querySelector('meta[name="theme-color"]').setAttribute("content", bars[palette])
+      } catch {}
+      // The Home Screen's blur and tint (src/lib/home.ts applyGlass, which keeps them in step afterwards; same defaults).
+      try {
+        const home = JSON.parse(localStorage.getItem("classiclsxhub:home:settings") || "{}") || {}, fresh = home.appearance >= 2
+        const blur = typeof home.blur === "number" && (fresh || home.blur !== 24) ? home.blur : 10
+        const tint = Math.max(-100, Math.min(100, typeof home.tint === "number" && (fresh || home.tint !== -30) ? home.tint : -65))
+        document.documentElement.style.setProperty("--glass-blur", Math.max(0, blur) + "px")
+        document.documentElement.style.setProperty("--glass-tint", tint < 0 ? "rgb(12 12 16 / " + (-tint * 0.7).toFixed(0) + "%)" : "rgb(255 255 255 / " + (tint * 0.45).toFixed(0) + "%)")
+      } catch {}
+      try { document.documentElement.dataset.edge = JSON.parse(localStorage.getItem("classiclsxhub:edgeStyle") || '"trim"') } catch {}
+      try { document.documentElement.dataset.buttonStyle = JSON.parse(localStorage.getItem("classiclsxhub:buttonStyle") || '"flat"') } catch {}
+      // Studio owns three simple appearances, independent of ClassicLSX's page and button preferences.
+      if (["studio.invalid", "depths.invalid"].includes(location.hostname) || /^\/app\/depthscreator\/?$/.test(location.pathname)) {
+        let mode = "dark"
+        try { const saved = JSON.parse(localStorage.getItem("studio:appearance") || '"dark"'); if (["light", "dark", "oled"].includes(saved)) mode = saved } catch {}
+        document.documentElement.dataset.studioAppearance = mode
+        document.documentElement.classList.toggle("dark", mode !== "light")
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", mode === "oled" ? "#000000" : mode === "light" ? "#ffffff" : "#222120")
+      }
+      // A launch from the Home Screen icon (or /app/?boot) starts on the boot screen, black in dark mode and white in
+      // light mode: paint it, status bar included, straight away. Settings → Opening animation → None skips it.
+      try {
+        const query = new URLSearchParams(location.search)
+        const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches
+        const launch = (query.get("source") === "app" && installed && !sessionStorage.getItem("place-restored")) || (location.pathname === "/app/" && query.has("boot"))
+        // A cold launch takes a waiting update before the first screen (lib/app-update.ts → updateAtLaunch).
+        if (launch) document.documentElement.dataset.launch = location.pathname + location.search // the launch address: the app drops ?source=app before the check runs
+        // After a launch update's reload the first frame's bar starts where it had got to (lib/app-update.ts → BOOT_BAR).
+        const carried = Number(sessionStorage.getItem("classiclsxhub:bootBar"))
+        if (launch && carried > 0.08) document.documentElement.style.setProperty("--boot-first-bar", `${Math.min(carried, 0.97) * 100}%`)
+        const style = (JSON.parse(localStorage.getItem("classiclsxhub:home:settings") || "{}") || {}).bootStyle
+        if (launch && style !== "none") { document.documentElement.classList.add("booting"); document.querySelector('meta[name="theme-color"]').setAttribute("content", document.documentElement.classList.contains("dark") ? "#000" : "#fff") }
+      } catch {}
+    </script>
+    <meta name="description" content="Make classic and Liquid Glass Lock Screen wallpapers for any iPhone, and set them automatically with ClassicLSX." />
+    <link rel="icon" type="image/png" href="/classicLSX/assets/img/favicon32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/classicLSX/assets/pwa/classiclsx/icon-180.png" />
+    <link rel="manifest" href="/classicLSX/manifests/classiclsx.webmanifest" />
+    <meta name="apple-mobile-web-app-title" content="ClassicLSX" />
+    <!-- The installed app draws under the status bar, so the Home Screen's wallpaper reaches the top and pages scroll
+         beneath the clock. iOS 27 lays its veil over that band; app.css keeps pinned controls below it. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script>
+      // iPad Studio uses the normal status area, rather than the phone's translucent overlay.
+      // Apply while parsing the head, before the editor or its first frame is painted.
+      if (document.documentElement.hasAttribute("data-studio-appearance") && (/iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) {
+        document.documentElement.setAttribute("data-studio-tablet", "")
+        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute("content", "default")
+      }
+    </script>
+    <title>ClassicLSX: classic and Liquid Glass Lock Screen wallpapers · ClassicLSX</title>
+    <script type="module" crossorigin src="/classicLSX/assets/rolldown-runtime-hePW80VL.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/react-Cvdyeg_0.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/react-dom-B-VxWsjA.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/preload-helper-BZ1Pz5am.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/chunk-OB3PAWPO-Clq6c6P9.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/createLucideIcon-CQY2ECfR.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/arrow-left-BMF6P2dO.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/box-FKPYUrJW.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/chevron-down-Bse1ggZM.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/shopping-bag-Dpvnzlp2.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/classiclsxhub-storage-DP4oKdY2.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/i18n-DaMpshgV.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/jsx-runtime-NZYk81nU.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/utils-BqXM56_P.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/button-BxqlNEgz.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/boot-BUZ6qhqA.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/RememberPlace-DvT4tG0i.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/app-update-zQjtNTTC.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/default-wallpaper-X0sIBXdz.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/home-wallpaper-BDeQmVTc.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/motion-DhBiKLlp.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/theme-CSE6Oyz9.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/shapes-BV-G_ZsE.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/icon-shape-BQndlDQZ.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/geometry-CmOulKRv.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/device-layout-BAQqFXLQ.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/my-phone-DaTRAv9Z.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/screen-corners-DP8wXaAP.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/viewport-BJNKiU3A.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/dist-C1GlfAUv.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/dist-BpH1GZRf.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/dist-5cxU_4Te.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/walls-sync-DY0z42X8.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/classiclsxhub-CgWXElWr.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/presence-SapRe0Y6.js"></script>
+    <script type="module" crossorigin src="/classicLSX/assets/main-D_MwfLxw.js"></script>
+    <link rel="stylesheet" crossorigin href="/classicLSX/assets/main-Cq1peSbw.css">
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- Too old an iOS (html.old-ios, set above): a plain note in place of the app, which never starts. Plain HTML and CSS,
+         so even an old Safari draws it. The links are the last old Shortcuts for iOS 15 and 16 (content/old-shortcuts.json). -->
+    <style>#old-ios{display:none}html.old-ios #root,html.old-ios #boot-first{display:none!important}html.old-ios #old-ios{z-index:100;padding:calc(env(safe-area-inset-top) + 56px) 24px calc(env(safe-area-inset-bottom) + 32px);color:#000;text-align:center;-webkit-text-size-adjust:100%;background:#f2f2f7;font:17px/1.4 -apple-system,system-ui,sans-serif;display:block;position:fixed;inset:0;overflow-y:auto}html.old-ios.dark #old-ios{color:#fff;background:#000}#old-ios svg{fill:currentColor;width:64px;height:60px;margin:0 auto;display:block}#old-ios h1{margin:20px 0 8px;font-size:26px;font-weight:700}#old-ios p{color:#6e6e73;max-width:340px;margin:0 auto 12px}html.dark #old-ios p{color:#98989d}#old-ios ul{text-align:left;background:#fff;border-radius:14px;max-width:340px;margin:24px auto 0;padding:0;list-style:none;overflow:hidden}html.dark #old-ios ul{background:#1c1c1e}#old-ios .anyway{margin-top:24px}#old-ios .anyway button{color:#007aff;font:inherit;background:0 0;border:0;padding:8px}html.dark #old-ios .anyway button{color:#0a84ff}#old-ios a span{color:#8e8e93;margin-top:1px;font-size:13px;display:block}#old-ios li+li{border-top:.5px solid #8080804d}#old-ios a{color:#007aff;padding:13px 16px;text-decoration:none;display:block}html.dark #old-ios a{color:#0a84ff}</style>
+    <div id="old-ios">
+      <svg viewBox="0 0 27 25" aria-hidden="true"><path fill-rule="evenodd" d="M0,8.224 C0,3.404 3.304,0 7.573,0 C10.224,0 12.29,1.484 13.5,3.717 C14.737,1.471 16.776,0 19.427,0 C23.696,0 27,3.404 27,8.224 C27,14.025 22.147,19.73 14.492,24.632 C14.193,24.809 13.785,25 13.5,25 C13.215,25 12.807,24.809 12.521,24.632 C4.853,19.73 0,14.025 0,8.224 Z M23.44,22.215 L20.623,22.215 C20.472,22.215 20.35,22.094 20.35,21.943 C20.35,21.863 20.385,21.788 20.446,21.736 L20.627,21.581 L20.627,21.581 C23.275,19.289 25.253,16.921 26.49,14.525 L26.682,14.14 L26.682,14.14 C26.721,14.057 26.82,14.022 26.903,14.061 C26.95,14.083 26.982,14.125 26.994,14.173 L26.998,14.211 L26.998,18.657 L26.995,18.911 L26.988,19.143 L26.976,19.396 L26.958,19.624 L26.943,19.763 C26.887,20.211 26.786,20.511 26.623,20.817 C26.386,21.259 26.042,21.604 25.6,21.84 L25.508,21.888 L25.508,21.888 L25.416,21.931 C25.106,22.07 24.771,22.15 24.257,22.188 L24.013,22.202 L24.013,22.202 L23.835,22.209 L23.645,22.213 L23.44,22.215 Z M14,9.941 L14,17.155 C14,17.731 14.467,18.198 15.043,18.198 C15.233,18.198 15.419,18.146 15.581,18.049 L15.675,17.985 C18.401,15.906 20,13.175 20,9.748 C20,7.201 18.998,5.816 17.092,5.779 L16.987,5.779 C15.017,5.779 14,7.192 14,9.941 Z M7,10.963 C7,13.422 8.129,15.998 10.057,17.517 L10.59,17.925 C11.249,18.427 12.19,18.3 12.693,17.642 C12.892,17.38 13,17.061 13,16.732 L12.999,11.048 C12.973,8.406 11.984,7.031 10.091,6.994 L9.908,6.994 C8.002,7.031 7,8.416 7,10.963 Z M0.426,14.364 L0.477,14.465 L0.477,14.465 C1.64,16.741 3.472,18.992 5.913,21.178 L6.342,21.555 L6.342,21.555 L6.458,21.654 L6.458,21.654 C6.593,21.767 6.609,21.969 6.495,22.103 C6.447,22.16 6.38,22.198 6.308,22.211 L6.252,22.215 L3.558,22.215 L3.353,22.213 L3.163,22.209 L2.901,22.198 L2.741,22.188 C2.259,22.153 1.934,22.08 1.641,21.956 L1.49,21.888 L1.398,21.84 L1.398,21.84 C0.956,21.604 0.612,21.259 0.375,20.817 C0.223,20.533 0.125,20.254 0.068,19.857 L0.04,19.624 L0.022,19.396 L0.01,19.143 L0.003,18.911 L0,18.657 L0,14.463 C0,14.339 0.101,14.238 0.225,14.238 C0.31,14.238 0.389,14.287 0.426,14.364 Z" /></svg>
+      <h1 id="old-ios-title">ClassicLSX is built for iOS 18</h1>
+      <p>This iPhone is on <span id="old-ios-version">an older iOS</span>. <span id="old-ios-says">The ClassicLSX app may work here, but the ClassicLSX Shortcut may not.</span> Update in Settings → General → Software Update.</p>
+      <p id="old-ios-lead">These Shortcuts work on this iPhone:</p>
+      <ul id="old-ios-list"></ul>
+      <p class="anyway"><button type="button" id="old-ios-anyway">Open the app anyway</button></p>
+    </div>
+    <script>
+      // The old Shortcuts for this iOS: for each app, the newest release that runs on it (from content/old-shortcuts.json
+      // and the inventories in docs/; versions as major * 100 + minor).
+      try {
+        const root = document.documentElement
+        if (root.classList.contains("old-ios")) {
+          const [major, minor] = root.dataset.ios.split(".").map(Number), here = major * 100 + minor
+          document.getElementById("old-ios-version").textContent = "iOS " + root.dataset.ios
+          // Below 16.4 the app itself can't run (the site is built for Safari 16.4 and later).
+          if (here < 1604) {
+            document.getElementById("old-ios-title").textContent = "ClassicLSX needs iOS 18"
+            document.getElementById("old-ios-says").textContent = "The ClassicLSX app needs iOS 18 or later."
+          }
+          document.title = document.getElementById("old-ios-title").textContent
+          const releases = [
+            ["Glance", "For iOS 16 and 17", 1600, "885ef6e2a40c45e19597a72e24c81ad7"],
+            ["Glance", "For iOS 15", 1500, "cd72bec954d54d5b9399e432c1856852"],
+            ["ClassicLSX", "0.2.3, for iOS 16.2 and later", 1602, "798d0b5ce93b4260a57b0001486c88a5"],
+            ["Waltz", "0.1.1, for iOS 16 and later", 1600, "98ea58c0a6694d2297a27decf252e4c0"],
+            ["Wetr", "For iOS 16.2 to 17", 1602, "3e095046447941a6a867991646842419"],
+            ["Wetr", "0.13, for iOS 15.1 and later", 1501, "3d41d91b945546e898ee672210c67bdc"],
+            ["Wetr", "For iOS 14.3 and later", 1403, "75731a1be3f644d4ba8ab6ac41416835"],
+            ["HomeScreen Creator", "For iOS 16.2 and later", 1602, "759ebb32bbff4590855f4be6125d2a9d"],
+            ["HomeScreen Creator", "For iOS 15.3 and later", 1503, "c88251e53df24a5884adaf9956d69840"],
+            ["HomeScreen Creator", "For iOS 14.3 and later", 1403, "a262d1133e294ed68ee1425b815d5dfe"],
+          ]
+          const shown = new Set(), list = document.getElementById("old-ios-list")
+          for (const [app, label, min, id] of releases) {
+            if (here < min || shown.has(app)) continue
+            shown.add(app)
+            const item = document.createElement("li"), link = document.createElement("a"), detail = document.createElement("span")
+            link.href = "https://www.icloud.com/shortcuts/" + id
+            link.textContent = app
+            detail.textContent = label
+            link.append(detail)
+            item.append(link)
+            list.append(item)
+          }
+          if (!shown.size) { document.getElementById("old-ios-lead").remove(); list.remove() }
+          
+          document.getElementById("old-ios-anyway").onclick = () => { try { sessionStorage.setItem("classiclsxhub:oldIosAnyway", "1") } catch {} location.replace("/classicLSX/app/classicLSX/") }
+        }
+      } catch {}
+    </script>
+    <!-- The boot screen's first frame: the mark and an empty bar, there from the first paint of a launch (html.booting,
+         set above), so the app never starts on a blank screen. components/home/BootScreen.tsx draws the same thing
+         over it once the app's code is in, and takes it away. -->
+    <style>#boot-first{display:none}html.booting #boot-first{z-index:99;height:100vh;height:var(--screen-h,100dvh);color:#000;background:#fff;flex-direction:column;justify-content:center;align-items:center;display:flex;position:fixed;inset:0 0 auto}html.booting.dark #boot-first{color:#fff;background:#000}#boot-first svg{z-index:1;aspect-ratio:27/25;fill:currentColor;stroke:#fff;stroke-width:2.34px;stroke-linejoin:round;paint-order:stroke;width:76px;display:block;position:relative;overflow:visible}html.dark #boot-first svg{stroke:#000}#boot-first div{box-sizing:border-box;border-radius:999px}#boot-first>div{border:1.5px solid color-mix(in oklab, currentColor 45%, transparent);width:164px;height:13px;margin-top:-5px;padding:2px}#boot-first>div>div{width:var(--boot-first-bar,8%);background:currentColor;height:100%}</style>
+    <div id="boot-first" aria-hidden="true"><svg viewBox="0 0 27 25"><path d="M0,8.224 C0,3.404 3.304,0 7.573,0 C10.224,0 12.29,1.484 13.5,3.717 C14.737,1.471 16.776,0 19.427,0 C23.696,0 27,3.404 27,8.224 C27,14.025 22.147,19.73 14.492,24.632 C14.193,24.809 13.785,25 13.5,25 C13.215,25 12.807,24.809 12.521,24.632 C4.853,19.73 0,14.025 0,8.224 Z M23.44,22.215 L20.623,22.215 C20.472,22.215 20.35,22.094 20.35,21.943 C20.35,21.863 20.385,21.788 20.446,21.736 L20.627,21.581 L20.627,21.581 C23.275,19.289 25.253,16.921 26.49,14.525 L26.682,14.14 L26.682,14.14 C26.721,14.057 26.82,14.022 26.903,14.061 C26.95,14.083 26.982,14.125 26.994,14.173 L26.998,14.211 L26.998,18.657 L26.995,18.911 L26.988,19.143 L26.976,19.396 L26.958,19.624 L26.943,19.763 C26.887,20.211 26.786,20.511 26.623,20.817 C26.386,21.259 26.042,21.604 25.6,21.84 L25.508,21.888 L25.508,21.888 L25.416,21.931 C25.106,22.07 24.771,22.15 24.257,22.188 L24.013,22.202 L24.013,22.202 L23.835,22.209 L23.645,22.213 L23.44,22.215 Z M14,9.941 L14,17.155 C14,17.731 14.467,18.198 15.043,18.198 C15.233,18.198 15.419,18.146 15.581,18.049 L15.675,17.985 C18.401,15.906 20,13.175 20,9.748 C20,7.201 18.998,5.816 17.092,5.779 L16.987,5.779 C15.017,5.779 14,7.192 14,9.941 Z M7,10.963 C7,13.422 8.129,15.998 10.057,17.517 L10.59,17.925 C11.249,18.427 12.19,18.3 12.693,17.642 C12.892,17.38 13,17.061 13,16.732 L12.999,11.048 C12.973,8.406 11.984,7.031 10.091,6.994 L9.908,6.994 C8.002,7.031 7,8.416 7,10.963 Z M0.426,14.364 L0.477,14.465 L0.477,14.465 C1.64,16.741 3.472,18.992 5.913,21.178 L6.342,21.555 L6.342,21.555 L6.458,21.654 L6.458,21.654 C6.593,21.767 6.609,21.969 6.495,22.103 C6.447,22.16 6.38,22.198 6.308,22.211 L6.252,22.215 L3.558,22.215 L3.353,22.213 L3.163,22.209 L2.901,22.198 L2.741,22.188 C2.259,22.153 1.934,22.08 1.641,21.956 L1.49,21.888 L1.398,21.84 L1.398,21.84 C0.956,21.604 0.612,21.259 0.375,20.817 C0.223,20.533 0.125,20.254 0.068,19.857 L0.04,19.624 L0.022,19.396 L0.01,19.143 L0.003,18.911 L0,18.657 L0,14.463 C0,14.339 0.101,14.238 0.225,14.238 C0.31,14.238 0.389,14.287 0.426,14.364 Z" /></svg><div><div></div></div></div>
+    <div class="top-edge" aria-hidden="true"></div>
+    <script>
+      // An app installed before the translucent status bar keeps iOS's opaque one (iOS reads the style only when the
+      // app is added): there iOS reports no top inset. app.css lays the page out the old way for it (html.opaque-bar).
+      // A Mac web app (Safari → Add to Dock) also reports no top inset, but it has a title bar, not a status bar: it gets
+      // html.mac-app instead (no strip, no veil; app.css). iPadOS says "Macintosh" too, but has a touch screen.
+      try {
+        if (matchMedia("(display-mode: standalone)").matches && /Macintosh/.test(navigator.userAgent) && !(navigator.maxTouchPoints > 0)) document.documentElement.classList.add("mac-app")
+        // Portrait only: in landscape an iPhone hides the status bar and reports no top inset for every app.
+        else if ((navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && innerWidth <= innerHeight) {
+          const probe = document.createElement("div")
+          probe.style.cssText = "position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);visibility:hidden"
+          document.body.append(probe)
+          if (parseFloat(getComputedStyle(probe).paddingTop) === 0) document.documentElement.classList.add("opaque-bar")
+          probe.remove()
+        }
+      } catch {}
+    </script>
+  </body>
+</html>
