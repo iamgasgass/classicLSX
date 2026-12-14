@@ -1,1 +1,1 @@
-import{t as e}from"./createLucideIcon-CQY2ECfR.js";var t={name:`chevron-down`,size:24,node:[[`path`,{d:`m6 9 6 6 6-6`,key:`qrunsl`}]]};t.node;var n=e(t);export{n as t};
+import{t as e}from"./createLucideIcon-CQY2ECfR.js";var o=e({name:"chevron-down",size:24,node:[["path",{d:"m6 9 6 6 6-6",key:"qrunsl"}]]});export{o as t};

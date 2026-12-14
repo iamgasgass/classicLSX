@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f0f4f5" />
     <script>
       // The ClassicLSX app is built for iOS 18 (the owner, 2026-11-25; nothing below it is tested, and the Shortcut is built
-      // on Glance's iOS 18.2 base). Below 18 a light page of old Shortcuts comes first (#old-ios), and main.tsx doesn't
+      // on Lockcard's iOS 18.2 base). Below 18 a light page of old Shortcuts comes first (#old-ios), and main.tsx doesn't
       // start the app. "Open the app anyway" opens it for that session; once a launch has run 15 s without closing, the
       // phone remembers it works (classiclsxhub:oldIosWorks) and opens straight into the app. A remembered launch that never
       // reaches 15 s (it crashed; leaving or closing the app doesn't count) forgets it, so the page comes back: a phone
@@ -59,11 +59,11 @@
       } catch {}
       try { document.documentElement.dataset.edge = JSON.parse(localStorage.getItem("classiclsxhub:edgeStyle") || '"trim"') } catch {}
       try { document.documentElement.dataset.buttonStyle = JSON.parse(localStorage.getItem("classiclsxhub:buttonStyle") || '"flat"') } catch {}
-      // Studio owns three simple appearances, independent of ClassicLSX's page and button preferences.
-      if (["studio.invalid", "depths.invalid"].includes(location.hostname) || /^\/app\/depthscreator\/?$/.test(location.pathname)) {
+      // Lsxui owns three simple appearances, independent of ClassicLSX's page and button preferences.
+      if (["lsxui.invalid", "relief.invalid"].includes(location.hostname) || /^\/app\/reliefcreator\/?$/.test(location.pathname)) {
         let mode = "dark"
-        try { const saved = JSON.parse(localStorage.getItem("studio:appearance") || '"dark"'); if (["light", "dark", "oled"].includes(saved)) mode = saved } catch {}
-        document.documentElement.dataset.studioAppearance = mode
+        try { const saved = JSON.parse(localStorage.getItem("lsxui:appearance") || '"dark"'); if (["light", "dark", "oled"].includes(saved)) mode = saved } catch {}
+        document.documentElement.dataset.lsxuiAppearance = mode
         document.documentElement.classList.toggle("dark", mode !== "light")
         document.querySelector('meta[name="theme-color"]').setAttribute("content", mode === "oled" ? "#000000" : mode === "light" ? "#ffffff" : "#222120")
       }
@@ -91,10 +91,10 @@
          beneath the clock. iOS 27 lays its veil over that band; app.css keeps pinned controls below it. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>
-      // iPad Studio uses the normal status area, rather than the phone's translucent overlay.
+      // iPad Lsxui uses the normal status area, rather than the phone's translucent overlay.
       // Apply while parsing the head, before the editor or its first frame is painted.
-      if (document.documentElement.hasAttribute("data-studio-appearance") && (/iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) {
-        document.documentElement.setAttribute("data-studio-tablet", "")
+      if (document.documentElement.hasAttribute("data-lsxui-appearance") && (/iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))) {
+        document.documentElement.setAttribute("data-lsxui-tablet", "")
         document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute("content", "default")
       }
     </script>

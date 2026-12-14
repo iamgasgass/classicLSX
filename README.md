@@ -171,7 +171,7 @@ classicLSX/
 │   ├── index.html           editor (anche editor/)
 │   ├── legacy/index.html    vecchi indirizzi (anche settings.html, themes.html, app.html): riportano all'editor
 │   └── …
-├── assets/                  JS e CSS (126 file), font, icone, encoder WebP, maschere Blend
+├── assets/                  JS e CSS (114 file), font, icone, encoder WebP, maschere Blend
 ├── manifests/
 │   └── classiclsx.webmanifest  app installabile "ClassicLSX"
 ├── sw.js                    service worker: app offline e cache degli sfondi
