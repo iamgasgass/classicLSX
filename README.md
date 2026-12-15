@@ -7,7 +7,7 @@
 **Schermate di blocco classiche e Liquid Glass per ogni iPhone, applicate in automatico con lo Shortcut ClassicLSX.**
 
 [![Apri ClassicLSX](https://img.shields.io/badge/Apri_ClassicLSX-000000?style=for-the-badge&logo=safari&logoColor=white)](https://iamgasgass.github.io/classicLSX/)
-[![Get the Shortcut](https://img.shields.io/badge/Get_the_Shortcut-3C3C3C?style=for-the-badge&logo=apple&logoColor=white)](https://www.icloud.com/shortcuts/b69ddc312ba242a7a499c81ffc9c6364)
+[![Get the Shortcut](https://img.shields.io/badge/Get_the_Shortcut-3C3C3C?style=for-the-badge&logo=apple&logoColor=white)](https://www.icloud.com/shortcuts/a0543c4c8ff044db967a43a4ea1a6bbd)
 
 ![Platform](https://img.shields.io/badge/platform-iOS-000000?style=flat-square&logo=apple&logoColor=white)
 ![iOS](https://img.shields.io/badge/iOS-18%2B-000000?style=flat-square&logo=ios&logoColor=white)
